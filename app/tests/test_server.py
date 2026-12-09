@@ -370,8 +370,9 @@ def test_class_screen_shows_nothing_personal(srv):
     anon = TestClient(app, base_url=URL)
     d = anon.get(f"/api/e/{key}/state").json()
     assert d["joined"] == 1 and d["students"] == 5 and d["link"] == st["link"] and d["phase"] == "join"
+    assert d["submitted"] == 0 and d["progress"] is None
     assert set(d) == {"title", "class_label", "joined", "students", "status", "phase", "accepting", "published",
-                      "check_ends_at", "join_code", "link", "server_time"}
+                      "check_ends_at", "join_code", "link", "server_time", "submitted", "progress"}
     assert anon.get(f"/api/e/{key}/qr.svg").headers["content-type"] == "image/svg+xml"
     assert anon.get(f"/e/{key}").status_code == 200 and anon.get("/api/e/nema/state").status_code == 404
 

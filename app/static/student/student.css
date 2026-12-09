@@ -11,7 +11,7 @@ body { min-height: 100vh; }
 .net.retry i { background: var(--warn); } .net.off i { background: transparent; border: 2px solid var(--red); }
 .net.retry { color: var(--warn); } .net.off { color: var(--red); }
 .who { color: var(--muted); font-weight: 600; }
-.brand { font-weight: 800; letter-spacing: 0.08em; color: var(--pen); font-size: 0.875rem; }
+.brand { font-weight: 850; letter-spacing: 0.12em; color: var(--pen); font-size: 0.875rem; }
 .big-code input { font-size: 1.5rem; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--f-mono); }
 .timer { font-family: var(--f-mono); font-weight: 700; font-size: 1.25rem; }
 .timer.low { color: var(--red); }
@@ -42,7 +42,8 @@ body { min-height: 100vh; }
 .codebox { font-family: var(--f-mono); font-size: 0.9375rem; word-break: break-all; background: var(--ghost);
   padding: 12px; border-radius: 8px; -webkit-user-select: all; user-select: all; }
 .result-level { font-size: 2.25rem; font-weight: 800; }
-.result-level small { font-size: 1rem; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.result-level { line-height: 1.05; white-space: nowrap; }
+.result-level small { display: block; font-size: 1rem; color: var(--muted); font-weight: 600; margin-top: 6px; white-space: normal; }
 ul.plain { margin: 0; padding-left: 1.2em; }
 .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .foot a { color: var(--muted); display: inline-flex; min-height: 44px; align-items: center; }
@@ -53,3 +54,39 @@ ul.plain { margin: 0; padding-left: 1.2em; }
 .note, .eyebrow, .chip, .brand { font-size: 1rem; } .eyebrow { letter-spacing: 0.02em; text-transform: none; }
 .chip { white-space: normal; } ::placeholder { color: var(--muted); opacity: 1; }
 #task input:disabled, #task textarea:disabled { opacity: 0.7; }
+
+/* ---- 0.3: головна, сходинки рівнів, результат ---- */
+.hero { display: flex; flex-direction: column; gap: 6px; padding-block: 12px 4px; }
+.hero .brand { font-size: 1.25rem; }
+.tagline { font-size: 1.375rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+
+/* Карта рівнів — драбина: рейка ліворуч, на ній вузол кожного рівня. */
+.ladder { position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 28px; }
+.ladder::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px;
+  background: linear-gradient(to top, var(--l3) var(--fill, 0%), var(--rule) var(--fill, 0%)); }
+.ladder .level { position: relative; }
+.ladder .level::before { content: ""; position: absolute; left: -26px; top: 20px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--paper); border: 2px solid var(--rule); box-sizing: border-box; }
+.ladder .level.done::before { background: var(--l3); border-color: var(--l3); }
+.ladder .level.next { border-color: var(--pen); box-shadow: 0 0 0 1px var(--pen) inset; }
+.ladder .level.next::before { border-color: var(--spark); background: var(--spark); animation: pulse 2s ease-in-out infinite; }
+.ladder .level.done { background: var(--ghost); }
+.ladder .level.done ul { color: var(--muted); }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spark) 45%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--spark) 0%, transparent); } }
+
+/* Результат: рівень і три сходинки. */
+.result-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+.result.up { border-color: var(--spark); box-shadow: 0 0 0 1px var(--spark) inset; }
+.rose { display: inline-flex; align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-weight: 800;
+  background: var(--spark); color: var(--on-spark); }
+.climb { display: grid; grid-template-columns: repeat(3, 34px); align-items: end; gap: 5px; height: 96px; }
+.climb .step { position: relative; display: grid; align-items: end; justify-items: center; border-radius: 6px;
+  background: var(--ghost); height: calc(var(--i) * 32px); padding-bottom: 4px; }
+.climb .step b { font-size: 0.875rem; color: var(--muted); }
+.climb .step.on { background: var(--l3); } .climb .step.on b { color: var(--on-l3); }
+.climb .step.new { background: var(--spark); animation: rise 0.7s cubic-bezier(.2, .8, .2, 1.2) both; animation-delay: calc(var(--i) * 0.15s); }
+.climb .step.new b { color: var(--on-spark); }
+.climb .step.base::after { content: ""; position: absolute; left: -3px; right: -3px; top: -5px; height: 3px; border-radius: 2px; background: var(--ink); }
+@keyframes rise { from { transform: scaleY(0.2); transform-origin: bottom; opacity: 0.4; } to { transform: scaleY(1); transform-origin: bottom; opacity: 1; } }
+@media (max-width: 360px) { .result-head { grid-template-columns: minmax(0, 1fr); } }

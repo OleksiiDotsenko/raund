@@ -591,3 +591,29 @@ def test_decision_can_be_undone(env):
     T.post(f"/api/t/attempts/{aid}/explain", json={"decisions": [{"task": "K1", "part": 0, "undo": True}]})
     d = T.get(f"/api/t/attempts/{aid}").json()["tasks"][0]
     assert [p["r"] for p in d["parts"]] == [1, 1]                               # автоматичне скасувати не можна
+
+
+def test_class_screen_shows_only_group_progress(env):
+    """Екран для класу: поступ класу — лише сума й кількість і лише від п'яти рішень; ні кодів, ні рівнів."""
+    app, T = env
+
+    def screen(lid):
+        key = T.get(f"/api/t/lessons/{lid}").json()["screen"].rsplit("/", 1)[1]
+        return TestClient(app).get(f"/api/e/{key}/state").json()
+
+    small = T.post("/api/t/classes", json={"label": "9-Б", "year": "2026/27", "codes": 4}).json()["id"]
+    lid, join = lesson(T, small)
+    run(app, T, lid, join, {"А01": 3, "А02": 2, "А03": 1, "А04": 3}, close=False)
+    d = screen(lid)
+    assert d["published"] and d["submitted"] == 4 and d["progress"] is None
+
+    big = T.post("/api/t/classes", json={"label": "9-В", "year": "2026/27", "codes": 6}).json()["id"]
+    lid, join = lesson(T, big)
+    run(app, T, lid, join, {"А01": 3, "А02": 3, "А03": 2, "А04": 1, "А05": 1, "А06": 0}, close=False)
+    rows = app.state.db.sync(lambda c: c.execute(
+        "SELECT level, base_level FROM attempt WHERE lesson_id=? AND voided=0", (lid,)).fetchall())
+    d = screen(lid)
+    assert d["progress"] == {"decided": 6, "rose": sum(l > b for l, b in rows), "steps": sum(max(l - b, 0) for l, b in rows)}
+    assert d["progress"]["rose"] >= 2
+    text = json.dumps(d, ensure_ascii=False)
+    assert "А01" not in text and '"level"' not in text

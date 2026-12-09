@@ -27,7 +27,7 @@ from . import topics as TP
 from .config import (BACKUP_DIR, DB_PATH, DEFAULT_CLASS_PARAMS, JOIN_FAILS_PER_MIN, JOIN_HOST_FAILS, LOGIN_ALL_FAILS,
                      LOGIN_FAILS, LOGIN_HOST_FAILS, LOOKUP_FAILS, NIGHTLY_BACKUP_HOUR, PASSWORD_MIN, PUBLIC_URL, SERVER,
                      SESSION_DAYS, SSE_PER_DEVICE, SSE_PER_LESSON, SSE_PER_TEACHER, STATIC_DIR, STUDENT_BODY_LIMIT,
-                     STUDENT_PER_MIN, TEACHER_BODY_LIMIT, TOPICS_DIR)
+                     SCREEN_MIN_GROUP, STUDENT_PER_MIN, TEACHER_BODY_LIMIT, TOPICS_DIR)
 from .db import DB, row, rows, scrub, tx, val
 from .events import Hub, Sub, stream
 from .util import ApiError, h, jdump, jload, local, norm_code, norm_join, now, token
@@ -1045,7 +1045,20 @@ def create_app(db_path=None, backup_dir=None, background=True, server=None, publ
                                     les["id"], les["class_id"]),
                     "status": les["status"], "phase": les["phase"], "accepting": L.accepting(les),
                     "published": bool(les["published_at"]), "check_ends_at": les["check_ends_at"],
-                    "join_code": les["join_code"], "link": link(request, les), "server_time": now()}
+                    "join_code": les["join_code"], "link": link(request, les), "server_time": now(),
+                    "submitted": val(c, "SELECT COUNT(*) FROM attempt WHERE lesson_id=? AND voided=0 AND submitted_at IS NOT NULL",
+                                     les["id"]),
+                    "progress": class_progress(c) if les["published_at"] else None}
+
+        def class_progress(c):
+            """Поступ класу разом — лише сума й кількість, і лише коли рішень щонайменше SCREEN_MIN_GROUP:
+            так з екрана не вгадати, хто піднявся."""
+            r = c.execute("SELECT COUNT(*), SUM(level > base_level), SUM(MAX(level - base_level, 0)) FROM attempt"
+                          " WHERE lesson_id=? AND voided=0 AND level IS NOT NULL AND base_level IS NOT NULL",
+                          (les["id"],)).fetchone()
+            if not r or (r[0] or 0) < SCREEN_MIN_GROUP:
+                return None
+            return {"decided": r[0], "rose": int(r[1] or 0), "steps": int(r[2] or 0)}
         return await db(go)
 
     @app.get("/api/e/{key}/qr.svg")

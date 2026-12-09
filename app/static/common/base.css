@@ -1,9 +1,11 @@
-/* Спільні токени й складники. Кольори — з макета платформи; шрифти — системні (принцип 8). */
+/* Спільні токени й складники. Палітра 0.3: тепле тло, індиго для дій і рівнів, помаранчевий — лише для поступу.
+   Шрифти — системні: сторінка не звертається до сторонніх сайтів. */
 :root {
-  --paper: #F4F6FA; --sheet: #FFFFFF; --ink: #17223B; --muted: #56627C; --grid: #E3E8F1; --rule: #CCD5E4;
-  --pen: #2347B0; --pen-ink: #FFFFFF; --pen-soft: #E7EDFA; --red: #C22F3A; --red-soft: #FBE8EA;
-  --good: #1D7A4C; --good-soft: #E2F2E9; --warn: #965800; --warn-soft: #FCEFD9; --ghost: #EDF1F7;
-  --l1: #B9C8EF; --l2: #4C6AC4; --l3: #2347B0; --on-l1: #17223B; --on-l2: #FFFFFF; --on-l3: #FFFFFF;
+  --paper: #F5F4F0; --sheet: #FFFFFF; --ink: #15192B; --muted: #5A6075; --grid: #E6E4DD; --rule: #D2CFC6;
+  --pen: #3D3BD4; --pen-ink: #FFFFFF; --pen-soft: #ECEBFD; --red: #C42B3B; --red-soft: #FCE9EB;
+  --good: #17794B; --good-soft: #E1F3E9; --warn: #8F5600; --warn-soft: #FCF0DC; --ghost: #EFEEE9;
+  --l1: #CFCEF7; --l2: #6461E2; --l3: #3D3BD4; --on-l1: #15192B; --on-l2: #FFFFFF; --on-l3: #FFFFFF;
+  --spark: #FF7A2F; --on-spark: #15192B; --spark-ink: #B8430C; --band: #15192B; --on-band: #FFFFFF;
   --f-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --f-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --r: 10px; --gap: 12px;
@@ -11,18 +13,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0D1321; --sheet: #151D2E; --ink: #E3E9F5; --muted: #9BA8C1; --grid: #1F2A40; --rule: #2C3A55;
-    --pen: #8FA9F0; --pen-ink: #0D1321; --pen-soft: #1C2A4D; --red: #F08A93; --red-soft: #3A1C22;
-    --good: #6FCF9E; --good-soft: #14301F; --warn: #F0B860; --warn-soft: #36280F; --ghost: #1A2335;
-    --l1: #33456F; --l2: #4F6CC2; --l3: #8FA9F0; --on-l1: #E3E9F5; --on-l2: #FFFFFF; --on-l3: #0D1321;
+    --paper: #0D0F1C; --sheet: #161A2D; --ink: #E9E9F4; --muted: #A3A6BE; --grid: #23273D; --rule: #323752;
+    --pen: #9C9BFF; --pen-ink: #0D0F1C; --pen-soft: #23234D; --red: #F38B96; --red-soft: #3B1B23;
+    --good: #6ED3A0; --good-soft: #12301F; --warn: #F2BA62; --warn-soft: #372810; --ghost: #1C2036;
+    --l1: #2F2F6B; --l2: #5D5BE0; --l3: #A9A8FF; --on-l1: #E9E9F4; --on-l2: #FFFFFF; --on-l3: #0D0F1C;
+    --spark: #FF8A45; --on-spark: #0D0F1C; --spark-ink: #FFA36B; --band: #05060D; --on-band: #FFFFFF;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0D1321; --sheet: #151D2E; --ink: #E3E9F5; --muted: #9BA8C1; --grid: #1F2A40; --rule: #2C3A55;
-  --pen: #8FA9F0; --pen-ink: #0D1321; --pen-soft: #1C2A4D; --red: #F08A93; --red-soft: #3A1C22;
-  --good: #6FCF9E; --good-soft: #14301F; --warn: #F0B860; --warn-soft: #36280F; --ghost: #1A2335;
-  --l1: #33456F; --l2: #4F6CC2; --l3: #8FA9F0; --on-l1: #E3E9F5; --on-l2: #FFFFFF; --on-l3: #0D1321;
+  --paper: #0D0F1C; --sheet: #161A2D; --ink: #E9E9F4; --muted: #A3A6BE; --grid: #23273D; --rule: #323752;
+    --pen: #9C9BFF; --pen-ink: #0D0F1C; --pen-soft: #23234D; --red: #F38B96; --red-soft: #3B1B23;
+    --good: #6ED3A0; --good-soft: #12301F; --warn: #F2BA62; --warn-soft: #372810; --ghost: #1C2036;
+    --l1: #2F2F6B; --l2: #5D5BE0; --l3: #A9A8FF; --on-l1: #E9E9F4; --on-l2: #FFFFFF; --on-l3: #0D0F1C;
+    --spark: #FF8A45; --on-spark: #0D0F1C; --spark-ink: #FFA36B; --band: #05060D; --on-band: #FFFFFF;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -30,7 +34,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--f-body); }
 [hidden] { display: none !important; }
 h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
-h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1.05rem; }
+h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.015em; } h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; } h3 { font-size: 1.05rem; }
+body { font-variant-numeric: tabular-nums; }
 p { margin: 0; }
 a { color: var(--pen); }
 code, .mono { font-family: var(--f-mono); }
@@ -83,3 +88,10 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--grid); v
 th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
 ::placeholder { color: var(--muted); opacity: 1; }
 @media (pointer: coarse) { td .btn, .btn.small, summary { min-height: 44px; } }
+
+/* Знак «Раунду»: три сходинки — три рівні. */
+.mark { display: inline-grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 2px; width: 1.15em; height: 1em; flex: none; }
+.mark i { display: block; border-radius: 2px; background: currentColor; }
+.mark i:nth-child(1) { height: 40%; opacity: 0.55; } .mark i:nth-child(2) { height: 70%; opacity: 0.8; } .mark i:nth-child(3) { height: 100%; }
+.wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 850; letter-spacing: 0.12em; color: var(--pen); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

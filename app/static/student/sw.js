@@ -1,7 +1,7 @@
 // Оболонка сторінки учня зберігається на пристрої після першого відкриття (ТЗ, частина 2, 3.3).
 // Спершу мережа, щоб нова версія приходила одразу; копія — коли мережі немає, вона мовчить чи сервер перезапускається.
 // Відповіді /api/ і сторінка вчителя сюди не потрапляють.
-const CACHE = "raund-shell-v2";
+const CACHE = "raund-shell-v3";
 const PAGE = "/u/";
 const SHELL = [PAGE, "/static/common/base.css", "/static/common/strings.js", "/static/common/sha256.js",
   "/static/student/student.css", "/static/student/student.js", "/static/student/code.js"];

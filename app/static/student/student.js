@@ -22,6 +22,7 @@ function h(tag, attrs = {}, ...kids) {
     if (v == null || v === false) continue;
     if (k === "class") el.className = v;
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v;   // атрибут style заборонено політикою безпеки (CSP), CSSOM — ні
     else el.setAttribute(k, v === true ? "" : String(v));
   }
   for (const kid of kids.flat()) {
@@ -280,10 +281,13 @@ async function leave() {
 }
 
 // ---------- екрани ----------
+const markEl = () => h("span", { class: "mark", "aria-hidden": "true" }, h("i"), h("i"), h("i"));
+const brandEl = () => h("p", { class: "brand wordmark" }, markEl(), S.brand);
+
 function message(text, extra) {
   bar.hidden = !ST;
   screenKey = "msg:" + text;
-  app.replaceChildren(h("p", { class: "brand" }, S.brand), h("div", { class: "sheet stack" }, h("p", {}, text), extra || null));
+  app.replaceChildren(brandEl(), h("div", { class: "sheet stack" }, h("p", {}, text), extra || null));
 }
 
 // Головна сторінка сайта: учень вписує код уроку, продиктований учителем.
@@ -302,7 +306,8 @@ function showHome(note) {
     h("label", { class: "field big-code", for: "lesson" }, S.home.label, input),
     err, h("button", { class: "btn primary wide", type: "submit" }, S.home.button),
     h("p", { class: "note", id: "lesson-hint" }, S.home.hint));
-  app.replaceChildren(h("p", { class: "brand" }, S.brand), h("div", { class: "sheet stack" }, h("h1", {}, S.home.title), form), foot(true));
+  app.replaceChildren(h("div", { class: "hero" }, brandEl(), h("p", { class: "tagline" }, S.home.tagline)),
+    h("div", { class: "sheet stack" }, h("h1", {}, S.home.title), form), foot(true));
   input.focus();
 }
 
@@ -343,7 +348,7 @@ async function showJoin(note) {
     err, btn, h("p", { class: "note", id: "code-hint" }, S.join.hint));
   if (was) input.value = was;
   app.replaceChildren(
-    h("p", { class: "brand" }, S.brand),
+    brandEl(),
     h("div", { class: "sheet stack" },
       h("div", {}, h("p", { class: "eyebrow" }, S.join.lesson), h("h1", {}, info.title), h("p", { class: "muted" }, info.class_label)),
       form), foot(false));
@@ -400,19 +405,32 @@ function leaveRow() {
 // Карта рівнів до перевірки (М-02): від третього до першого, у кожному — ознаки й тест.
 function renderLevels(L) {
   const next = L.base == null ? null : Math.min(L.base + 1, 3);
-  return h("section", { class: "stack" }, h("h2", {}, S.levels.title), L.items.slice().reverse().map(x =>
-    h("div", { class: "sheet stack level" + (x.n === next ? " next" : "") },
+  const done = n => L.base != null && n <= L.base;
+  return h("section", { class: "stack" }, h("h2", {}, S.levels.title), h("div", { class: "ladder", style: `--fill:${[0, 12, 55, 100][L.base || 0]}%` }, L.items.slice().reverse().map(x =>
+    h("div", { class: "sheet stack level" + (x.n === next && next !== L.base ? " next" : "") + (done(x.n) ? " done" : "") },
       h("div", { class: "row spread" }, h("h3", {}, h("span", { class: `lv lv${x.n}` }, String(x.n)), " ", x.name),
         x.n === next && next !== L.base ? h("span", { class: "chip pen" }, S.levels.next)
-          : x.n === L.base ? h("span", { class: "chip good" }, S.levels.base) : null),
-      h("ul", { class: "plain" }, x.criteria.map(c => h("li", {}, c.test ? h("b", { class: "test" }, S.levels.test + " ") : null, c.text))))));
+          : x.n === L.base ? h("span", { class: "chip good" }, S.levels.base)
+          : done(x.n) ? h("span", { class: "chip" }, S.levels.done) : null),
+      h("ul", { class: "plain" }, x.criteria.map(c => h("li", {}, c.test ? h("b", { class: "test" }, S.levels.test + " ") : null, c.text)))))));
+}
+
+// Три сходинки результату: заповнено до рівня, база позначена рискою.
+function climb(level, base) {
+  const steps = [1, 2, 3].map(n => h("span", { class: "step" + (n <= level ? " on" : "") + (n === base ? " base" : "") + (base != null && n > base && n <= level ? " new" : ""),
+    style: `--i:${n}` }, h("b", {}, String(n))));
+  return h("div", { class: "climb", role: "img", "aria-label": S.result.ladder(level, base) }, steps);
 }
 
 function renderResult() {
   const R = ST.result;
-  const box = h("div", { class: "sheet stack" }, h("p", { class: "eyebrow" }, S.result.title),
-    h("p", { class: "result-level" }, S.result.level(R.level), R.base != null ? h("small", {}, S.result.was(R.base)) : null),
-    h("p", { class: "muted" }, S.result.names[R.level]));
+  const rose = R.base != null && R.level > R.base ? R.level - R.base : 0;
+  const box = h("div", { class: "sheet stack result" + (rose ? " up" : "") }, h("p", { class: "eyebrow" }, S.result.title),
+    h("div", { class: "result-head" }, h("div", { class: "stack" },
+      h("p", { class: "result-level" }, S.result.level(R.level), R.base != null ? h("small", {}, S.result.was(R.base)) : null),
+      h("p", { class: "muted" }, S.result.names[R.level]),
+      rose ? h("p", { class: "rose" }, S.result.rose(rose)) : R.base != null && R.level === R.base && R.level > 0 ? h("p", { class: "chip" }, S.result.kept) : null),
+      climb(R.level, R.base)));
   if (R.unmet && R.unmet.criteria.length) {
     box.append(h("div", { class: "stack" }, h("p", {}, h("b", {}, S.result.unmet(R.unmet.level))),
       h("ul", { class: "plain" }, R.unmet.criteria.map(c => h("li", {}, c)))));

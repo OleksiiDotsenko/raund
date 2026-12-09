@@ -1,20 +1,30 @@
-/* Екран для класу: показ у Zoom або на проєкторі. Завжди світлий, великий шрифт (Ф-82). */
-body { background: #FFFFFF; min-height: 100vh; }
-main { min-height: 100vh; padding: 3vmin 4vmin; display: flex; flex-direction: column; gap: 2.5vmin; }
+/* Екран для класу: показ на проєкторі чи в онлайн-уроці. Завжди світлий, великий шрифт (Ф-82).
+   Лише загальне: ні кодів, ні рівнів, ні балів окремих учнів. */
+body { background: var(--paper); min-height: 100vh; }
+main { min-height: 100vh; display: flex; flex-direction: column; }
+.band { background: var(--band); color: var(--on-band); padding: 2.4vmin 4vmin 2.8vmin; display: flex; flex-direction: column; gap: 1.2vmin; }
+.band .wordmark { color: var(--on-band); font-size: clamp(14px, 2.2vmin, 24px); }
+.band .mark i:nth-child(3) { background: var(--spark); opacity: 1; }
 .head { display: flex; justify-content: space-between; gap: 3vmin; align-items: baseline; flex-wrap: wrap; }
-.head h1 { font-size: clamp(22px, 5vmin, 56px); }
-.head .cls { font-size: clamp(18px, 3.4vmin, 38px); color: var(--muted); font-weight: 600; }
-.mid { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4vmin; align-items: center; }
-.mid img { width: min(52vmin, 42vw); height: auto; border: 1px solid var(--rule); border-radius: 12px; }
+.head h1 { font-size: clamp(22px, 5.4vmin, 60px); letter-spacing: -0.02em; }
+.head .cls { font-size: clamp(18px, 3.6vmin, 40px); font-weight: 700; color: var(--spark); }
+.mid { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5vmin; align-items: center; padding: 4vmin; }
+.mid img { width: min(52vmin, 42vw); height: auto; background: #fff; padding: 1.5vmin; border: 1px solid var(--rule); border-radius: 2vmin;
+  box-shadow: 0 1.2vmin 4vmin rgba(21, 25, 43, 0.12); }
 .big { display: flex; flex-direction: column; gap: 2vmin; min-width: 0; }
 .lab { font-size: clamp(16px, 2.8vmin, 32px); color: var(--muted); font-weight: 600; }
 .url { font-family: var(--f-mono); font-size: clamp(18px, 4vmin, 46px); overflow-wrap: anywhere; }
-.code { font-family: var(--f-mono); font-weight: 800; letter-spacing: 0.12em; font-size: clamp(36px, 11vmin, 130px); line-height: 1; color: var(--pen); }
-.count { font-size: clamp(20px, 4.6vmin, 54px); font-weight: 700; }
-.one { flex: 1; display: grid; place-items: center; text-align: center; align-content: center; gap: 3vmin; }
-.one h2 { font-size: clamp(28px, 8vmin, 96px); }
-.one p { font-size: clamp(18px, 4vmin, 46px); color: var(--muted); max-width: 30ch; }
-.timer { font-family: var(--f-mono); font-weight: 800; font-size: clamp(64px, 26vmin, 320px); line-height: 1; font-variant-numeric: tabular-nums; }
+.code { font-family: var(--f-mono); font-weight: 800; letter-spacing: 0.12em; font-size: clamp(36px, 12vmin, 140px); line-height: 1; color: var(--pen); }
+.count { font-size: clamp(20px, 4.4vmin, 52px); font-weight: 800; }
+.meter { height: clamp(10px, 2vmin, 22px); border-radius: 999px; background: var(--grid); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; width: 100%; max-width: 60vmin; }
+.meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--l2), var(--l3)); transition: width 0.6s ease; }
+.one { flex: 1; display: grid; place-items: center; text-align: center; align-content: center; gap: 3vmin; padding: 4vmin; }
+.one h2 { font-size: clamp(28px, 7vmin, 88px); letter-spacing: -0.02em; }
+.one p { font-size: clamp(18px, 4vmin, 46px); color: var(--muted); max-width: 32ch; }
+.done-row { display: grid; justify-items: center; gap: 2vmin; width: min(80vw, 90vmin); }
+.done-row .meter { max-width: none; }
+.timer { font-family: var(--f-mono); font-weight: 800; font-size: clamp(64px, 24vmin, 300px); line-height: 1; font-variant-numeric: tabular-nums; }
 .timer.low { color: var(--red); }
-.off { color: var(--red); font-weight: 600; font-size: clamp(16px, 2.6vmin, 30px); }
+.one .steps { font-size: clamp(72px, 26vmin, 320px); font-weight: 900; line-height: 0.9; color: var(--spark-ink); letter-spacing: -0.03em; }
+.off { color: var(--red); font-weight: 600; font-size: clamp(16px, 2.6vmin, 30px); padding: 0 4vmin 2vmin; }
 @media (max-width: 640px) { .mid { grid-template-columns: minmax(0, 1fr); justify-items: start; } .mid img { width: min(70vw, 320px); } }
