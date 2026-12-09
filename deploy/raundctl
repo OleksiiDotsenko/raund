@@ -1,0 +1,125 @@
+#!/bin/bash
+# raundctl — керування «Раундом» на сервері. Запуск: sudo /srv/raund/deploy/raundctl <команда>
+#
+#   install docker|systemd   перше встановлення        test           тести на Python сервера
+#   status                   стан                       logs           останні повідомлення
+#   owner ЛОГІН              обліковий запис учителя    passwd ЛОГІН   новий пароль
+#   backup | verify          копія бази | перевірка     restore ФАЙЛ   повернути базу з копії
+#   update [--now]           нова версія з теки app     rollback       повернути попередню
+#   smoke                    перевірка сайта зовні      start | stop | restart
+set -euo pipefail
+ROOT="${RAUND_ROOT:-/srv/raund}"
+UNIT=raund.service
+say() { printf '\n== %s\n' "$*"; }
+die() { printf 'ЗУПИНЕНО: %s\n' "$*" >&2; exit 1; }
+need_root() { [ "$(id -u)" = 0 ] || die "запустіть із sudo"; }
+mode() { cat "$ROOT/.mode" 2>/dev/null || echo none; }
+dc() { docker compose --project-directory "$ROOT" -f "$ROOT/deploy/docker/docker-compose.yml" --env-file "$ROOT/.env" "$@"; }
+envval() { sed -n "s/^$1=//p" "$ROOT/.env" | tail -1 | tr -d '"'; }
+url() { if [ "$(mode)" = docker ]; then echo "https://$(envval RAUND_DOMAIN)"; else envval RAUND_PUBLIC_URL; fi; }
+cli() {
+  case "$(mode)" in
+    docker) dc exec -T app python -m raund.cli "$@" ;;
+    systemd) ( cd "$ROOT/app.live" && set -a && . "$ROOT/.env" && set +a && exec sudo -E -u raund "$ROOT/venv/bin/python" -m raund.cli "$@" ) ;;
+    *) die "ще не встановлено" ;;
+  esac
+}
+cli_tty() { if [ "$(mode)" = docker ]; then dc exec app python -m raund.cli "$@"; else cli "$@"; fi; }
+wait_ok() {
+  for _ in $(seq 1 40); do
+    if [ "$(mode)" = docker ]; then
+      dc exec -T app python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:8770/healthz',timeout=3)" >/dev/null 2>&1 && return 0
+    else
+      "$ROOT/venv/bin/python" -c "import urllib.request as u;u.urlopen('http://127.0.0.1:8770/healthz',timeout=3)" >/dev/null 2>&1 && return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+school_hours() {     # Н-10: у дні уроків з 7:30 до 16:00 сервер не оновлюється
+  local d hm; d=$(TZ=Europe/Kyiv date +%u); hm=$((10#$(TZ=Europe/Kyiv date +%H%M)))
+  [ "$d" -le 5 ] && [ "$hm" -ge 730 ] && [ "$hm" -lt 1600 ]
+}
+port_busy() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
+run_tests() {
+  case "$1" in
+    docker) docker build --target test -f "$ROOT/deploy/docker/Dockerfile" "$ROOT/app" ;;
+    systemd) ( cd "$ROOT/app" && "$ROOT/venv/bin/pip" install -q -r requirements-dev.txt && "$ROOT/venv/bin/python" -m pytest -q -p no:cacheprovider ) ;;
+  esac
+}
+put_code() { rm -rf "$ROOT/app.prev"; [ -d "$ROOT/app.live" ] && cp -a "$ROOT/app.live" "$ROOT/app.prev"; rm -rf "$ROOT/app.live"; cp -a "$ROOT/app" "$ROOT/app.live"; }
+
+case "${1:-help}" in
+install)
+  need_root; kind="${2:-}"
+  [ -d "$ROOT/app/raund" ] || die "немає $ROOT/app — спершу передайте код (deploy/mac/push.sh)"
+  [ -f "$ROOT/.env" ] || die "немає $ROOT/.env — скопіюйте deploy/${kind:-docker}/env.example і впишіть домен"
+  grep -q 'example\.ua' "$ROOT/.env" && die "у $ROOT/.env ще приклад домену"
+  case "$kind" in
+  docker)
+    command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || die "потрібні Docker і Docker Compose"
+    if [ "$(mode)" = none ]; then for p in 80 443; do port_busy $p && die "порт $p зайнято: на сервері вже є вебсервер — візьміть варіант systemd з nginx"; done; fi
+    say "Тести на Python сервера"; run_tests docker
+    install -d -o 10001 -g 10001 -m 700 "$ROOT/data"
+    echo docker > "$ROOT/.mode"; put_code
+    say "Перевірка файла проксі"; dc run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+    say "Запуск"; dc up -d --build
+    ;;
+  systemd)
+    py=""; for p in python3.13 python3.12 python3.11; do command -v $p >/dev/null && py=$p && break; done
+    [ -n "$py" ] || die "потрібен Python 3.11 або новіший"
+    id raund >/dev/null 2>&1 || useradd --system --home "$ROOT" --shell /usr/sbin/nologin raund
+    [ -x "$ROOT/venv/bin/python" ] || $py -m venv "$ROOT/venv"
+    "$ROOT/venv/bin/pip" install -q -r "$ROOT/app/requirements.lock"
+    say "Тести на Python сервера"; run_tests systemd
+    install -d -o raund -g raund -m 700 "$ROOT/data"; chown root:raund "$ROOT/.env"; chmod 640 "$ROOT/.env"
+    install -m 644 "$ROOT/deploy/systemd/$UNIT" "/etc/systemd/system/$UNIT"
+    echo systemd > "$ROOT/.mode"; put_code
+    say "Запуск"; systemctl daemon-reload; systemctl enable --now "$UNIT"
+    ;;
+  *) die "оберіть: install docker  або  install systemd" ;;
+  esac
+  wait_ok || die "застосунок не відповідає — дивіться: raundctl logs"
+  say "Працює. Далі: raundctl owner ЛОГІН, потім raundctl smoke"
+  ;;
+test) need_root; m="$(mode)"; [ "$m" = none ] && m=docker; run_tests "$m" ;;
+status)
+  echo "Вид: $(mode) · адреса: $(url)"
+  if [ "$(mode)" = docker ]; then dc ps; else systemctl --no-pager status "$UNIT" | head -8; fi
+  cli status ;;
+logs) if [ "$(mode)" = docker ]; then dc logs --tail 80 "${2:-app}"; else journalctl -u "$UNIT" -n 80 --no-pager; fi ;;
+owner) [ -n "${2:-}" ] || die "вкажіть логін"; cli_tty create-owner "$2" ;;
+passwd) [ -n "${2:-}" ] || die "вкажіть логін"; cli_tty passwd "$2" ;;
+backup) cli backup ;;
+verify) cli verify-backup ;;
+restore)
+  need_root; [ -n "${2:-}" ] || die "вкажіть файл копії"
+  "$0" stop
+  if [ "$(mode)" = docker ]; then dc run --rm --no-deps app python -m raund.cli restore "$2"; else cli restore "$2"; fi
+  "$0" start ;;
+update)
+  need_root
+  if school_hours && [ "${2:-}" != --now ]; then die "зараз час уроків (7:30–16:00). Якщо треба — update --now"; fi
+  say "Копія бази"; cli backup
+  say "Тести нової версії"; run_tests "$(mode)"
+  put_code
+  say "Оновлення"
+  if [ "$(mode)" = docker ]; then
+    docker image inspect raund-app:current >/dev/null 2>&1 && docker tag raund-app:current raund-app:prev || true
+    dc up -d --build
+  else
+    "$ROOT/venv/bin/pip" install -q -r "$ROOT/app/requirements.lock"; systemctl restart "$UNIT"
+  fi
+  wait_ok || die "нова версія не відповідає — raundctl rollback"
+  say "Оновлено"; cli status ;;
+rollback)
+  need_root; [ -d "$ROOT/app.prev" ] || die "немає попередньої версії"
+  rm -rf "$ROOT/app"; cp -a "$ROOT/app.prev" "$ROOT/app"; put_code
+  if [ "$(mode)" = docker ]; then dc up -d --build; else systemctl restart "$UNIT"; fi
+  wait_ok && say "Повернуто попередню версію. Якщо вона не читає нової бази — raundctl restore" ;;
+start) if [ "$(mode)" = docker ]; then dc start; else systemctl start "$UNIT"; fi ;;
+stop) if [ "$(mode)" = docker ]; then dc stop app; else systemctl stop "$UNIT"; fi ;;
+restart) if [ "$(mode)" = docker ]; then dc restart app; else systemctl restart "$UNIT"; fi; wait_ok ;;
+smoke) python3 "$ROOT/deploy/smoke.py" "$(url)" ;;
+*) sed -n '2,11p' "$0" ;;
+esac

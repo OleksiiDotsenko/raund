@@ -1,0 +1,60 @@
+# «Раунд» на сервері з Docker. Усе лежить у /srv/raund; команди — у «Розміщення на сервері.md».
+name: raund
+
+services:
+  app:
+    build:
+      context: ./app
+      dockerfile: ../deploy/docker/Dockerfile
+      target: app
+    image: raund-app:${RAUND_VERSION:-current}
+    restart: unless-stopped
+    environment:
+      RAUND_ENV: server
+      RAUND_PUBLIC_URL: https://${RAUND_DOMAIN:?впишіть RAUND_DOMAIN у файл .env}
+      RAUND_TZ: Europe/Kyiv
+      TZ: Europe/Kyiv
+      RAUND_DATA: /data
+    volumes:
+      - ./data:/data
+    networks: [net]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 400m
+    pids_limit: 200
+    stop_grace_period: 10s
+    logging: &small-log
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      RAUND_DOMAIN: ${RAUND_DOMAIN}
+      RAUND_UPSTREAM: app:8770
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      net: { ipv4_address: 172.31.77.2 }      # лише цій адресі застосунок вірить, хто клієнт
+    mem_limit: 200m
+    logging: *small-log
+
+networks:
+  net:
+    ipam:
+      config: [{ subnet: 172.31.77.0/24 }]
+
+volumes:
+  caddy_data:
+  caddy_config:

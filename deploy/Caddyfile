@@ -1,0 +1,57 @@
+# Проксі «Раунду»: сертифікат, стиснення, межі. Той самий файл — для Docker і для Caddy на самому сервері.
+{
+	# Журналу запитів немає, а помилки проксі не пишуться, бо містять адреси пристроїв (ТЗ, частина 2, 8.1).
+	log default {
+		level WARN
+		exclude http.log.access http.log.error http.handlers.reverse_proxy
+	}
+	servers {
+		timeouts {
+			read_header 5s
+			read_body 20s
+			idle 2m
+		}
+		max_header_size 16KB
+	}
+}
+
+{$RAUND_DOMAIN} {
+	# створення власника й версія — лише з самого сервера
+	@closed path /api/t/setup /version
+	respond @closed 404
+
+	@login path /api/t/login /api/t/password
+	request_body @login {
+		max_size 4KB
+	}
+	@student path /api/s/*
+	request_body @student {
+		max_size 64KB
+	}
+	request_body {
+		max_size 512KB
+	}
+
+	# потоки подій не стискаються й ідуть без буфера
+	@plain not path */events
+	encode @plain zstd gzip
+	header {
+		-Server
+		-Via
+	}
+	reverse_proxy {$RAUND_UPSTREAM:127.0.0.1:8770} {
+		flush_interval -1
+		transport http {
+			dial_timeout 3s
+			# з'єднання з застосунком Caddy закриває раніше, ніж застосунок (75 с): інакше бували б випадкові 502
+			keepalive 60s
+		}
+	}
+
+	# Поки застосунок перезапускається: сторінка учня сама повторить запит.
+	handle_errors {
+		header Cache-Control "no-store"
+		header Retry-After "5"
+		respond "Сервер перезапускається. Сторінка відновиться сама." 503
+	}
+}

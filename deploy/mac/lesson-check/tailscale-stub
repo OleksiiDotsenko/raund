@@ -1,0 +1,23 @@
+#!/bin/bash
+# Підставний tailscale для перевірки lesson.sh: записує виклики й відповідає, як справжній.
+echo "tailscale $*" >> "${TS_STUB_LOG:?}"
+S="${TS_STUB_STATE:?}"
+name="$(cat "$S" 2>/dev/null || echo macbook-air)"
+case "${1:-}" in
+  status)
+    printf '{"BackendState":"%s","Self":{"DNSName":"%s.tail-test.ts.net.","HostName":"%s"},"MagicDNSSuffix":"tail-test.ts.net"}\n' \
+      "${TS_STUB_BACKEND:-Running}" "$name" "$name" ;;
+  set)
+    case "${2:-}" in --hostname=*) echo "${2#--hostname=}" > "$S" ;; esac ;;
+  funnel)
+    shift
+    if [ "${1:-}" = status ]; then
+      if [ -f "$S.funnel" ]; then printf '{"AllowFunnel":{"%s.tail-test.ts.net:443":true}}\n' "$name"; else echo '{}'; fi
+    elif [ "${1:-}" = reset ] || [ "${@: -1}" = off ]; then
+      rm -f "$S.funnel"
+    else
+      touch "$S.funnel"
+      printf 'Available on the internet:\n\nhttps://%s.tail-test.ts.net/\n|-- proxy %s\n\nFunnel started and running in the background.\nTo disable the proxy, run: tailscale funnel --https=443 off\n' "$name" "${@: -1}"
+    fi ;;
+  *) echo "stub: unknown $*" >&2; exit 1 ;;
+esac

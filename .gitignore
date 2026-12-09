@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+*.db
+app/data/
+app/data-dev/
+.DS_Store

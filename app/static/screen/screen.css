@@ -1,0 +1,20 @@
+/* Екран для класу: показ у Zoom або на проєкторі. Завжди світлий, великий шрифт (Ф-82). */
+body { background: #FFFFFF; min-height: 100vh; }
+main { min-height: 100vh; padding: 3vmin 4vmin; display: flex; flex-direction: column; gap: 2.5vmin; }
+.head { display: flex; justify-content: space-between; gap: 3vmin; align-items: baseline; flex-wrap: wrap; }
+.head h1 { font-size: clamp(22px, 5vmin, 56px); }
+.head .cls { font-size: clamp(18px, 3.4vmin, 38px); color: var(--muted); font-weight: 600; }
+.mid { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4vmin; align-items: center; }
+.mid img { width: min(52vmin, 42vw); height: auto; border: 1px solid var(--rule); border-radius: 12px; }
+.big { display: flex; flex-direction: column; gap: 2vmin; min-width: 0; }
+.lab { font-size: clamp(16px, 2.8vmin, 32px); color: var(--muted); font-weight: 600; }
+.url { font-family: var(--f-mono); font-size: clamp(18px, 4vmin, 46px); overflow-wrap: anywhere; }
+.code { font-family: var(--f-mono); font-weight: 800; letter-spacing: 0.12em; font-size: clamp(36px, 11vmin, 130px); line-height: 1; color: var(--pen); }
+.count { font-size: clamp(20px, 4.6vmin, 54px); font-weight: 700; }
+.one { flex: 1; display: grid; place-items: center; text-align: center; align-content: center; gap: 3vmin; }
+.one h2 { font-size: clamp(28px, 8vmin, 96px); }
+.one p { font-size: clamp(18px, 4vmin, 46px); color: var(--muted); max-width: 30ch; }
+.timer { font-family: var(--f-mono); font-weight: 800; font-size: clamp(64px, 26vmin, 320px); line-height: 1; font-variant-numeric: tabular-nums; }
+.timer.low { color: var(--red); }
+.off { color: var(--red); font-weight: 600; font-size: clamp(16px, 2.6vmin, 30px); }
+@media (max-width: 640px) { .mid { grid-template-columns: minmax(0, 1fr); justify-items: start; } .mid img { width: min(70vw, 320px); } }

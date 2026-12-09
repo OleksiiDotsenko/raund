@@ -1,0 +1,38 @@
+# «Раунд» без Docker: служба systemd. Встановлення — «Розміщення на сервері.md», варіант Б.
+[Unit]
+Description=Раунд — платформа для уроків
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=raund
+Group=raund
+WorkingDirectory=/srv/raund/app.live
+EnvironmentFile=/srv/raund/.env
+ExecStart=/srv/raund/venv/bin/uvicorn raund.main:app --host 127.0.0.1 --port 8770 --workers 1 \
+  --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log --no-server-header --no-date-header \
+  --timeout-graceful-shutdown 3 --timeout-keep-alive 75 --limit-concurrency 400 --h11-max-incomplete-event-size 16384
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+UMask=0077
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+ReadWritePaths=/srv/raund/data
+MemoryMax=400M
+TasksMax=200
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
